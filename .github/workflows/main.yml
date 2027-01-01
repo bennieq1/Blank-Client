@@ -1,0 +1,43 @@
+name: Build EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pyinstaller minecraft-launcher-lib customtkinter pillow pywebview tkwebview2
+
+      - name: Build
+        run: >
+          pyinstaller --onefile --windowed --name BlankLauncher
+          --icon icon.ico
+          --collect-all customtkinter
+          --collect-all minecraft_launcher_lib
+          --collect-all webview
+          --collect-all tkwebview2
+          blank_client.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlankLauncher
+          path: dist/BlankLauncher.exe
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/BlankLauncher.exe
